@@ -1,0 +1,15 @@
+{
+  "tipos": {
+    "config":     { "caminho": "dados/config.json",                                          "retencao": "essencial", "ao_repetir": "substituir" },
+    "log":        { "caminho": "dados/logs/{nome}-{data}.log",                               "retencao": 7,           "ao_repetir": "acumular" },
+    "canal":      { "base": "trabalho", "caminho": "{canal}/CANAL.md",                       "retencao": "essencial", "ao_repetir": "substituir" },
+    "identidade": { "base": "trabalho", "caminho": "{canal}/identidade/{nome}",              "retencao": "essencial", "ao_repetir": "historico" },
+    "molde":      { "base": "trabalho", "caminho": "{canal}/pecas/_moldes/{estilo}/{nome}",  "retencao": "essencial", "ao_repetir": "historico" },
+    "peca":       { "base": "trabalho", "caminho": "{canal}/pecas/{post}/{nome}",            "retencao": "historico", "ao_repetir": "substituir" },
+    "fila":       { "base": "trabalho", "caminho": "{canal}/fila/{post}/{nome}",             "retencao": "historico", "ao_repetir": "substituir" },
+    "metrica":    { "base": "trabalho", "caminho": "{canal}/metricas/{post}-{janela}.md",    "retencao": "historico", "ao_repetir": "substituir" },
+    "muse_raiz":  { "base": "drive",    "caminho": "{arquivo}",                              "retencao": "essencial", "ao_repetir": "acumular" },
+    "muse_canal": { "base": "drive",    "caminho": "canais/{canal}/{arquivo}",               "retencao": "essencial", "ao_repetir": "substituir" },
+    "muse_post":  { "base": "drive",    "caminho": "canais/{canal}/fila/{ano}/{mes}/{post}/{nome}", "retencao": "historico", "ao_repetir": "substituir" }
+  }
+}

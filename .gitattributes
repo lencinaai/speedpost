@@ -1,0 +1,2 @@
+*.py text eol=lf
+hooks/pre-commit text eol=lf

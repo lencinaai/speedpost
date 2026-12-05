@@ -1,0 +1,17 @@
+dados/*
+!dados/INDICE.md
+*.env
+__pycache__/
+grafo/
+# dado de uso: nunca no repositório (só na raiz; vendor/ fica intacto)
+/banco.json
+/LOG-GERAL.md
+/fila/
+/publicados/
+/erros/
+/identidade/
+/pecas/
+/*.mp4
+/*.mov
+/app/dados/
+/app/node_modules/

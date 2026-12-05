@@ -1,0 +1,6 @@
+#!/bin/sh
+# Ligar uma vez por clone: git config core.hooksPath hooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+PY=$(command -v python || command -v python3)
+"$PY" -I scripts/conferir.py || { echo "[pre-commit] BLOQUEADO pelo conferidor"; exit 1; }
+"$PY" -I testes/test_esqueleto.py || { echo "[pre-commit] BLOQUEADO pelos testes"; exit 1; }

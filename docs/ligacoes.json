@@ -1,0 +1,17 @@
+[
+  {
+    "de": "ramos/piloto.md",
+    "para": "hermes/SKILL.md",
+    "tipo": "chama-sempre"
+  },
+  {
+    "de": "ramos/lote.md",
+    "para": "hermes/SKILL.md",
+    "tipo": "chama-sempre"
+  },
+  {
+    "de": "ramos/metricas.md",
+    "para": "hermes/SKILL.md",
+    "tipo": "chama-sempre"
+  }
+]

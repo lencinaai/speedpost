@@ -1,0 +1,19 @@
+{
+  "versao_schema": "1.0",
+  "id": "<canal>-AAAA-MM-DD-<slug>",
+  "status": "rascunho",
+  "canal": { "nome": null, "slug": null, "handles": {} },
+  "titulo": null,
+  "descricao": null,
+  "legenda": null,
+  "hashtags": [],
+  "tags_mencoes": [],
+  "cta": null,
+  "link": null,
+  "tipo": null,
+  "plataformas": {},
+  "agendamento": { "data": null, "hora": null, "fuso": null, "dia_semana": null, "semana_do_mes": null, "mes": null, "repeticao": "nenhuma" },
+  "midias": { "ordem": [], "capa": null, "texto_alternativo": [] },
+  "aprovacao": { "necessaria": true, "aprovado_por": null, "aprovado_em": null },
+  "observacoes": null
+}

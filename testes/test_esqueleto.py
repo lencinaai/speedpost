@@ -1,4 +1,4 @@
-import json, shutil, sys, tempfile, unittest
+import datetime, json, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -70,6 +70,86 @@ class Esqueleto(unittest.TestCase):
     def test_grafo_roteia(self):
         tipos = {a['tipo'] for a in grafo.montar(self.tmp)['arestas']}
         self.assertTrue({'roteia', 'cita', 'importa'} <= tipos)
+
+
+@unittest.skipUnless(shutil.which('node'), 'sem node')
+class EntregarVigiar(unittest.TestCase):
+    """scripts/entregar.mjs e vigiar.mjs com um app falso (app/speed.mjs lê app/estado.json) e um Drive temporário."""
+    FALSO = ("import fs from 'node:fs'; const e = JSON.parse(fs.readFileSync(new URL('estado.json', import.meta.url), 'utf8'));"
+             "const [c, ...a] = process.argv.slice(2); const id = (a.find(x => x.startsWith('id=')) || '').slice(3);"
+             "console.log(JSON.stringify(c === 'iniciar' ? e.iniciar[id] : e[c]));")
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.s = self.tmp / 'skill'
+        shutil.copytree(RAIZ / 'scripts', self.s / 'scripts', ignore=shutil.ignore_patterns('__pycache__'))
+        (self.s / 'app').mkdir()
+        (self.s / 'app' / 'speed.mjs').write_text(self.FALSO, encoding='utf-8')
+        (self.s / 'dados').mkdir()
+        self.drive = self.tmp / 'drive'
+        self.drive.mkdir()
+        (self.s / 'dados' / 'config.json').write_text(json.dumps({'drive': str(self.drive), 'canais': {'meu-canal': {
+            'nome': 'Meu Canal', 'aprovador': 'Pessoa', 'handles': {'instagram': '@meu', 'x': '@meux'},
+            'cta': {'texto': 'Comenta EU.', 'sem': ['youtube']}}}}), encoding='utf-8')
+        for n in ('a.png', 'b.png'):
+            (self.tmp / n).write_bytes(b'\x89PNG')
+        dia = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
+        pac = lambda id, rede, fmt, arqs: {'id': id, 'codigo': 'C01', 'titulo': 'Teste de entrega', 'formato': fmt, 'data': dia, 'hora': '10:00',
+                                           'legenda': 'Texto do post.\n\n#Um #dois', 'altTexto': 'Slide 1: a\nSlide 2: b',
+                                           'arquivos': [str(self.tmp / a) for a in arqs], 'rede': rede}
+        self.estado = {'resumo': {'ajustes': 0, 'pedidos': [], 'semResultado': []},
+                       'liberados': [{'id': 'p1', 'codigo': 'C01', 'rede': 'ig'}, {'id': 'p2', 'codigo': 'C01', 'rede': 'x'}],
+                       'iniciar': {'p1': pac('p1', 'Instagram', 'Carrossel', ['a.png', 'b.png']), 'p2': pac('p2', 'X', 'Post', ['a.png'])}}
+        self.gravar()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def gravar(self):
+        (self.s / 'app' / 'estado.json').write_text(json.dumps(self.estado), encoding='utf-8')
+
+    def rodar(self, script, *a):
+        r = subprocess.run(['node', str(self.s / 'scripts' / script), *a], capture_output=True, text=True, encoding='utf-8', timeout=60)
+        return r.returncode, r.stdout
+
+    def test_entregar(self):
+        cod, out = self.rodar('entregar.mjs', 'codigo=C01')
+        self.assertEqual(cod, 0, out)
+        self.assertIn('tudo validado', out)
+        posts = {p.parent.name.split('_')[2]: json.loads(p.read_text(encoding='utf-8'))
+                 for p in self.drive.glob('canais/meu-canal/fila/*/*/*/post.json')}
+        self.assertEqual(sorted(posts), ['instagram', 'x'])
+        ig, x = posts['instagram'], posts['x']
+        self.assertEqual(ig['status'], 'pronto_para_agendamento')
+        self.assertEqual(ig['canal']['handles']['instagram'], '@meu')
+        self.assertEqual(ig['hashtags'], ['um', 'dois'])
+        self.assertEqual(ig['legenda'], 'Texto do post. Comenta EU.')   # corpo de uma linha: chamada na mesma linha
+        self.assertEqual(ig['midias']['texto_alternativo'], ['a', 'b'])
+        self.assertEqual(ig['aprovacao']['aprovado_por'], 'Pessoa')
+        self.assertEqual(x['legenda'], 'Texto do post.\n\nComenta EU.\n\n#Um #dois')
+        self.assertIn('| Meu Canal | meu-canal | 2 |', (self.drive / 'INDICE-GERAL.md').read_text(encoding='utf-8'))
+        self.assertEqual((self.drive / 'LOG-GERAL.md').read_text(encoding='utf-8').count('| pronto_para_agendamento'), 2)
+        mes = next(self.drive.glob('canais/meu-canal/fila/*/*'))
+        self.assertIn('pronto_para_agendamento', (mes / 'PORTARIA.md').read_text(encoding='utf-8'))
+        self.assertEqual(self.rodar('entregar.mjs', 'validar=sim')[0], 0)
+        self.assertIn('JÁ EXISTE', self.rodar('entregar.mjs', 'codigo=C01')[1])   # não sobrescreve
+
+    def test_entregar_sem_config(self):
+        (self.s / 'dados' / 'config.json').unlink()
+        cod, out = self.rodar('entregar.mjs', 'codigo=C01')
+        self.assertEqual(cod, 2)
+        self.assertIn('config.json', out)
+
+    def test_vigiar(self):
+        cod, out = self.rodar('vigiar.mjs')
+        self.assertEqual(cod, 0)
+        self.assertIn('APROVADO: 2', out)
+        self.estado['liberados'] = []
+        self.gravar()
+        self.assertIn('FIM', self.rodar('vigiar.mjs')[1])
+        self.estado['resumo']['ajustes'] = 1
+        self.gravar()
+        self.assertIn('AJUSTE: 1', self.rodar('vigiar.mjs')[1])
 
 
 if __name__ == '__main__':

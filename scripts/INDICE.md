@@ -6,6 +6,8 @@
 
 - `aprender.py`
 - `conferir.py`
+- `entregar.mjs`
 - `grafo.py`
 - `indices.py`
 - `lugar.py`
+- `vigiar.mjs`

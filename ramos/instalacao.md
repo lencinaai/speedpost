@@ -8,6 +8,12 @@ Agente: instalador · Caderno: `cadernos/instalacao.md`
 
 Questionário: uma pergunta por vez, em linguagem simples. Resposta que falta não se inventa.
 
+**Script:** `scripts/instalar.mjs`. Tudo o que a pessoa responde vai para `dados/config.json`; nada fica no código.
+- `conferir`: ferramentas (passo 1).
+- `pergunta` → perguntar à pessoa → `responder <campo>=<valor>`, até `{"fim":true}` (passos 2, 3, 4 e 7). Quem prefere o terminal: `questionario`.
+- `pastas`: cria as pastas de cada canal e o `CANAL.md`, gerado do config.
+- `estado`: passo 9.
+
 ## Passos
 1. **Ferramentas.** Conferir cada linha de `conhecimento/ferramentas.md`. O que faltar: dizer o que é, de onde vem e pedir ok antes de instalar.
    - **O que não pode vir no pacote** (linhas "baixado na instalação" em `TERCEIROS.md`, hoje o content-principles): mostrar o link, avisar que é de outro autor, sem licença de redistribuição, e com o ok da pessoa baixar do repositório original para a pasta de skills dela: `git clone --depth 1 https://github.com/aiwithremy/content-principles "<pasta de skills>/content-principles"`. Falhou: seguir sem essa parte e avisar.

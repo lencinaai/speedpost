@@ -9,5 +9,6 @@
 - `entregar.mjs`
 - `grafo.py`
 - `indices.py`
+- `instalar.mjs`
 - `lugar.py`
 - `vigiar.mjs`

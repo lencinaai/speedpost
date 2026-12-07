@@ -152,5 +152,57 @@ class EntregarVigiar(unittest.TestCase):
         self.assertIn('AJUSTE: 1', self.rodar('vigiar.mjs')[1])
 
 
+@unittest.skipUnless(shutil.which('node'), 'sem node')
+class Instalar(unittest.TestCase):
+    """scripts/instalar.mjs: questionário no terminal (com respostas erradas no meio) até dados/config.json, e o entregar aceita o resultado."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.s = self.tmp / 'skill'
+        shutil.copytree(RAIZ / 'scripts', self.s / 'scripts', ignore=shutil.ignore_patterns('__pycache__'))
+        (self.s / 'dados').mkdir()
+        (self.tmp / 'drive').mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def rodar(self, *a, entrada=None):
+        r = subprocess.run(['node', str(self.s / 'scripts' / 'instalar.mjs'), *a], input=entrada,
+                           capture_output=True, text=True, encoding='utf-8', timeout=60)
+        return r.returncode, r.stdout
+
+    def test_questionario_ate_o_fim(self):
+        respostas = ['relativo', str(self.tmp / 'trab'), 'nao', 'talvez', 'sim', str(self.tmp / 'nao-existe'), str(self.tmp / 'drive'),
+                     'Com Espaco', 'meu-canal', 'Meu Canal', 'ig,zz', 'ig,x', '@meu', '@meux', 'Pessoa', 'America/Sao_Paulo',
+                     'seg 25:00 reel', 'seg 18:00 reel; qua 12:00 post x', 'Comenta aí', '']
+        cod, out = self.rodar('questionario', entrada='\n'.join(respostas) + '\n')
+        self.assertEqual(cod, 0, out)
+        for msg in ('caminho completo', 'sim ou nao', 'não encontrada', 'id "Com Espaco"', 'rede "zz"', '"25:00"'):
+            self.assertIn(msg, out)
+        c = json.loads((self.s / 'dados' / 'config.json').read_text(encoding='utf-8'))
+        k = c['canais']['meu-canal']
+        self.assertEqual((c['chrome'], c['drive']), (None, str(self.tmp / 'drive')))
+        self.assertEqual(k['handles'], {'instagram': '@meu', 'x': '@meux'})
+        self.assertEqual(k['agenda'][1], {'dia': 'quarta-feira', 'hora': '12:00', 'formato': 'post', 'redes': ['x']})
+        self.assertEqual((k['cta'], k['em_espera']), ({'texto': 'Comenta aí'}, None))
+        self.assertEqual(self.rodar('pergunta')[1].strip(), '{"fim":true}')
+        self.assertEqual(self.rodar('estado')[0], 1)   # falta o CANAL.md
+        self.assertIn('meu-canal', self.rodar('pastas')[1])
+        self.assertTrue((self.tmp / 'trab' / 'meu-canal' / 'pecas').is_dir())
+        self.assertIn('| x | @meux | sim |', (self.tmp / 'trab' / 'meu-canal' / 'CANAL.md').read_text(encoding='utf-8'))
+        self.assertEqual(self.rodar('estado'), (0, 'TUDO CERTO\n'))
+        r = subprocess.run(['node', str(self.s / 'scripts' / 'entregar.mjs'), 'validar=sim'], capture_output=True, text=True, encoding='utf-8', timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_responder_e_parar_no_meio(self):
+        self.assertIn('"campo":"trabalho"', self.rodar('pergunta')[1])
+        self.assertEqual(self.rodar('responder', 'inventado=1')[0], 2)
+        self.assertEqual(self.rodar('responder', f'trabalho={self.tmp / "t"}')[0], 0)
+        cod, out = self.rodar('questionario', entrada='nao\n')   # entrada acaba: guarda o que veio e avisa
+        self.assertEqual(cod, 1)
+        self.assertIn('Parou antes do fim', out)
+        self.assertIn('"campo":"muse"', self.rodar('pergunta')[1])
+
+
 if __name__ == '__main__':
     unittest.main()
